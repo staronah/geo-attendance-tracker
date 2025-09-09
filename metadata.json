@@ -1,0 +1,5 @@
+{
+  "name": "Geo-Attendance Tracker",
+  "description": "A mobile-first attendance recording system that captures device ID, IP address, and geolocation (latitude and longitude) for clocking in and out.",
+  "requestFramePermissions": []
+}
