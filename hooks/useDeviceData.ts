@@ -5,7 +5,7 @@ import { locationService } from '../services/locationService';
 import { GeolocationData } from '../types';
 
 interface DeviceData {
-  deviceId: string;
+  deviceId: string | null;
   ipAddress: string;
   location: GeolocationData;
 }
@@ -19,8 +19,8 @@ export const useDeviceData = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const [deviceId, ipAddress, location] = await Promise.all([
-        deviceService.getDeviceId(),
+      const deviceId = deviceService.getDeviceId(); // Now a sync call
+      const [ipAddress, location] = await Promise.all([
         ipService.getIpAddress(),
         locationService.getCurrentPosition(),
       ]);

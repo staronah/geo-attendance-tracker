@@ -21,17 +21,23 @@ export const useAttendance = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const deviceId = await deviceService.getDeviceId();
-            const userData = await firebaseService.getUserProfileAndKeyByDeviceId(deviceId);
+            const deviceId = deviceService.getDeviceId(); // Reads from cookie
 
-            if (userData) {
-                const fullProfile = { ...userData.profile, firebaseKey: userData.key };
-                deviceService.saveCurrentUser(fullProfile);
-                setCurrentUser(userData.profile);
-                setUserFirebaseKey(userData.key);
-                
-                const history = await firebaseService.getAttendanceHistory(userData.key);
-                setRecords(history);
+            if (deviceId) {
+                const userData = await firebaseService.getUserProfileAndKeyByDeviceId(deviceId);
+
+                if (userData) {
+                    const fullProfile = { ...userData.profile, firebaseKey: userData.key };
+                    deviceService.saveCurrentUser(fullProfile);
+                    setCurrentUser(userData.profile);
+                    setUserFirebaseKey(userData.key);
+                    
+                    const history = await firebaseService.getAttendanceHistory(userData.key);
+                    setRecords(history);
+                } else {
+                    // Stale cookie without a matching DB user, clear local session
+                    deviceService.clearCurrentUser();
+                }
             }
         } catch (e) {
             console.error("Failed during initialization", e);
@@ -49,7 +55,8 @@ export const useAttendance = () => {
     setIsLoading(true);
     setError(null);
     try {
-        const deviceId = await deviceService.getDeviceId();
+        // Generate a new UID, save it to a cookie, and use it for registration
+        const deviceId = deviceService.generateAndSaveDeviceId();
         const newKey = await firebaseService.registerDevice(profile, deviceId);
         
         const fullProfile = { ...profile, firebaseKey: newKey };
@@ -91,8 +98,12 @@ export const useAttendance = () => {
       const { hostLocation } = adminStatus;
 
       // 2. Get user's device data
-      const [deviceId, ipAddress, location] = await Promise.all([
-        deviceService.getDeviceId(),
+      const deviceId = deviceService.getDeviceId();
+      if (!deviceId) {
+          throw new Error("Device ID not found. Please register this device first.");
+      }
+
+      const [ipAddress, location] = await Promise.all([
         ipService.getIpAddress(),
         locationService.getCurrentPosition(),
       ]);
